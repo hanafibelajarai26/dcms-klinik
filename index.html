@@ -62,7 +62,7 @@
     <!-- Tombol mengambang saat sidebar tersembunyi total (F14) -->
     <button id="btnFloatMenu" class="float-menu-btn hidden" title="Tampilkan Menu (Ctrl+B)" aria-label="Tampilkan Menu"></button>
 
-    <!-- Sidebar Kiri (3 kondisi: full / icon / hidden) -->
+    <!-- Sidebar Kiri (hide / unhide) -->
     <aside id="sidebar" class="sidebar" aria-label="Navigasi Utama">
       <div class="sidebar-head">
         <a href="#/overview" class="brand-link">
@@ -72,18 +72,10 @@
             <small id="sideClinicSub">DCMS v1.0</small>
           </div>
         </a>
-        <button id="btnCycleSidebar" class="icon-btn" title="Ubah tampilan menu (Ctrl+B)" aria-label="Ubah tampilan menu"></button>
+        <button id="btnCycleSidebar" class="icon-btn" title="Sembunyikan menu (Ctrl+B)" aria-label="Sembunyikan menu"></button>
       </div>
 
       <nav id="sideNav" class="side-nav"></nav>
-
-      <!-- Bagian dapat dilipat: Poli / Ruang -->
-      <div class="side-group" data-group="poli">
-        <button type="button" class="side-group-btn" data-toggle-group="poli">
-          <span>Poli & Layanan</span><span class="chev">▾</span>
-        </button>
-        <div id="sidePoliList" class="side-group-body"></div>
-      </div>
 
       <!-- Bagian dapat dilipat: Tim Bertugas -->
       <div class="side-group" data-group="tim">

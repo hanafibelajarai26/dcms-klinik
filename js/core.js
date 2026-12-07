@@ -462,18 +462,15 @@
       var btnMore = document.getElementById('btnBnavMore');
       if (btnMore) btnMore.onclick = toggleMobileDrawer;
 
-      // Poli & Tim Bertugas
-      document.getElementById('sidePoliList').innerHTML = (b.poli || []).map(function (p) {
-        return '<div class="poli-pill"><span class="dot" style="background:' + esc(p.warna || '#A9C4F2') + '"></span><span>' + esc(p.nama) + '</span></div>';
-      }).join('');
+      // Tim Bertugas
       document.getElementById('sideTimList').innerHTML = (b.tim || []).map(function (d) {
         var av = d.foto_url ? '<img src="' + esc(d.foto_url) + '" alt="">' : esc(inisial(d.nama));
         return '<div class="tim-row"><div class="avatar-xs" style="background:' + esc(d.warna || '#C9A7F2') + '">' + av + '</div><div><strong>' + esc((d.gelar ? d.gelar + ' ' : '') + d.nama) + '</strong></div></div>';
       }).join('');
 
-      // Terapkan preferensi sidebar & tema
+      // Terapkan preferensi sidebar & tema (hanya hide / unhide)
       var pref = b.preferensi || {};
-      this.setSideMode(pref.sidebar_mode || 'full', false);
+      this.setSideMode(pref.sidebar_mode === 'hidden' ? 'hidden' : 'full', false);
       if (pref.tema === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
       else document.documentElement.removeAttribute('data-theme');
       try {
@@ -491,16 +488,15 @@
       Data.prefetch(prefList);
     },
     setSideMode: function (mode, simpan) {
-      this.sideMode = mode;
+      this.sideMode = mode === 'hidden' ? 'hidden' : 'full';
       var sh = document.getElementById('appShell');
       sh.classList.remove('side-icon', 'side-hidden');
-      if (mode === 'icon') sh.classList.add('side-icon');
-      if (mode === 'hidden') sh.classList.add('side-hidden');
-      document.getElementById('btnFloatMenu').classList.toggle('hidden', mode !== 'hidden');
+      if (this.sideMode === 'hidden') sh.classList.add('side-hidden');
+      document.getElementById('btnFloatMenu').classList.toggle('hidden', this.sideMode !== 'hidden');
       if (simpan) this.simpanPref();
     },
     cycleSide: function () {
-      var next = this.sideMode === 'full' ? 'icon' : (this.sideMode === 'icon' ? 'hidden' : 'full');
+      var next = this.sideMode === 'hidden' ? 'full' : 'hidden';
       this.setSideMode(next, true);
     },
     simpanPref: debounce(function () {

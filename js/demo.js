@@ -415,10 +415,18 @@
         else db.dokter.push(Object.assign({ id: uid('DOK'), aktif: true, foto_url: p.foto_base64 || '' }, p));
         save(db); return { ok: true, data: { ok: true } };
       }
+      case 'dokter.delete': {
+        db.dokter = db.dokter.filter(function (x) { return x.id !== p.id; });
+        save(db); return { ok: true, data: { id: p.id, dihapus: true } };
+      }
       case 'klinik.profil': return { ok: true, data: db.branding };
       case 'klinik.save': { Object.assign(db.branding, p); if (p.logo_base64) db.branding.LOGO_URL = p.logo_base64; save(db); return { ok: true, data: db.branding }; }
       case 'user.list': return { ok: true, data: db.users };
       case 'user.save': { db.users.push(Object.assign({ id: uid('USR'), aktif: true }, p)); save(db); return { ok: true, data: { ok: true } }; }
+      case 'user.delete': {
+        db.users = db.users.filter(function (x) { return x.id !== p.id; });
+        save(db); return { ok: true, data: { id: p.id, dihapus: true } };
+      }
       case 'rahasia.list': return { ok: true, data: db.rahasia };
       case 'rahasia.save': {
         Object.keys(p).forEach(function (k) { if (db.rahasia[k] && p[k]) { db.rahasia[k].ada = p[k] !== '__HAPUS__'; db.rahasia[k].nilai = p[k] === '__HAPUS__' ? '' : (db.rahasia[k].kritis ? '••••••' + p[k].slice(-3) : p[k]); } });

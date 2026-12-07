@@ -98,7 +98,7 @@
             return '<div class="k-col" data-drop-status="' + st + '"><div class="k-col-head"><strong>' + st + '</strong><span class="k-count">' + cards.length + '</span></div>' +
               cards.map(function (j) {
                 return '<div class="k-card" draggable="true" data-jid="' + esc(j.id) + '">' +
-                  '<div class="row-between"><span class="badge b-lav">' + esc(j.poli || j.jenis) + '</span><strong class="num">' + esc(j.no_antrean) + '</strong></div>' +
+                  '<div class="row-between"><span class="badge b-lav">' + esc(j.jenis) + '</span><strong class="num">' + esc(j.no_antrean) + '</strong></div>' +
                   '<div><strong>' + esc(j.pasien_nama) + '</strong><div class="caption">' + esc(j.jenis) + ' · ' + esc(j.jam) + '</div></div>' +
                   (j.pasien_alergi ? '<div class="badge b-bad">⚠ ' + esc(j.pasien_alergi) + '</div>' : '') +
                   '<div class="k-card-foot"><div class="row-gap"><span class="dot" style="background:' + esc(j.dokter_warna || '#A9C4F2') + '"></span><span class="caption">' + esc(j.dokter_nama) + '</span></div>' +
@@ -171,7 +171,7 @@
                 '<div class="field"><label>Pasien</label><select name="pasien_id" required>' + pasien.map(function (p) { return '<option value="' + p.id + '">' + esc(p.nama) + ' (' + esc(p.no_rm) + ')</option>'; }).join('') + '</select></div>' +
                 '<div class="field"><label>Dokter Gigi</label><select name="dokter_id" required>' + dokter.map(function (d) { return '<option value="' + d.id + '">' + esc((d.gelar || '') + ' ' + d.nama) + '</option>'; }).join('') + '</select></div>' +
                 '<div class="grid-2"><div class="field"><label>Tanggal</label><input type="date" name="tanggal" value="' + D.todayISO() + '" required></div><div class="field"><label>Jam</label><input type="time" name="jam" value="10:00" required></div></div>' +
-                '<div class="grid-2"><div class="field"><label>Jenis Kunjungan</label><input name="jenis" value="Kontrol / Perawatan" required></div><div class="field"><label>Poli</label><select name="poli"><option>Umum</option><option>Ortho</option><option>Bedah</option><option>Estetik</option></select></div></div>' +
+                '<div class="field"><label>Jenis Kunjungan</label><input name="jenis" value="Kontrol / Perawatan" required></div>' +
                 '<div class="field"><label>Keluhan Awal</label><textarea name="keluhan_awal" rows="2"></textarea></div>' +
                 '<button type="submit" class="btn btn-primary btn-full">Simpan Jadwal</button>' +
               '</form>',
@@ -317,7 +317,18 @@
             D.Modal.open('Input Rekam Medis & Odontogram',
               '<form id="frmRM" class="stack-md">' +
                 '<div class="field"><label>Pasien</label><select name="pasien_id" required>' + pasien.map(function (p) { return '<option value="' + p.id + '">' + esc(p.nama) + (p.alergi ? ' [⚠ ' + esc(p.alergi) + ']' : '') + '</option>'; }).join('') + '</select></div>' +
-                '<div class="odonto-wrap"><div class="row-between"><strong class="caption">ODONTOGRAM INTERAKTIF (Klik gigi untuk ubah status)</strong><div class="row-gap"><span class="badge b-bad">Karies</span><span class="badge b-info">Tambal</span><span class="badge b-lav">Behel</span></div></div>' + renderRow(GIGI_ATAS) + renderRow(GIGI_BAWAH) + '</div>' +
+                '<div class="odonto-wrap">' +
+                  '<div class="row-between"><strong class="caption">ODONTOGRAM INTERAKTIF (Pilih status lalu klik gigi)</strong>' +
+                    '<select id="odontoStatusOpt" style="width:auto;padding:5px 10px;font-size:12.5px">' +
+                      '<option value="karies">Karies (Merah)</option>' +
+                      '<option value="tambal">Tambal (Biru)</option>' +
+                      '<option value="cabut">Cabut (Gelap)</option>' +
+                      '<option value="behel">Behel / Ortho (Ungu)</option>' +
+                      '<option value="">Normal / Hapus Status</option>' +
+                    '</select>' +
+                  '</div>' +
+                  renderRow(GIGI_ATAS) + renderRow(GIGI_BAWAH) +
+                '</div>' +
                 '<div class="grid-2"><div class="field"><label>Keluhan</label><input name="keluhan" required></div><div class="field"><label>Diagnosa</label><input name="diagnosa" required></div></div>' +
                 '<div class="field"><label>Pilih Tindakan (Otomatis potong stok bahan standar)</label><div class="row-wrap">' +
                   tindakans.map(function (t) { return '<label class="chip-btn"><input type="checkbox" class="rm-tnd" value="' + esc(t.id) + '" data-nama="' + esc(t.nama) + '" data-tarif="' + t.tarif + '" style="width:auto;margin-right:5px">' + esc(t.nama) + ' (' + rp(t.tarif) + ')</label>'; }).join('') +
@@ -327,11 +338,12 @@
                 '<button type="submit" class="btn btn-primary btn-full">Simpan Rekam Medis</button>' +
               '</form>',
               function (body) {
+                var selStatus = body.querySelector('#odontoStatusOpt');
                 body.querySelectorAll('.tooth').forEach(function (tBtn) {
                   tBtn.onclick = function () {
                     var n = tBtn.getAttribute('data-tooth');
-                    var cur = odonto[n] || '';
-                    var next = ST_GIGI[(ST_GIGI.indexOf(cur) + 1) % ST_GIGI.length];
+                    var pilih = selStatus ? selStatus.value : '';
+                    var next = (pilih && odonto[n] === pilih) ? '' : pilih;
                     if (next) odonto[n] = next; else delete odonto[n];
                     tBtn.className = 'tooth' + (next ? ' st-' + next : '');
                   };

@@ -154,14 +154,17 @@
         } else if (tab === 'dokter') {
           html = '<div class="card"><div class="card-head"><h3>Manajemen Dokter Gigi (F13)</h3><button id="btnAddDok" class="btn btn-primary btn-sm">+ Tambah Dokter</button></div>' +
             '<div class="grid-3">' + dokter.map(function (d) {
-              return '<div class="card stack-sm" style="background:var(--surface-2)"><div class="row-gap"><div class="avatar-sm" style="background:' + esc(d.warna || '#C9A7F2') + '">' + (d.foto_url ? '<img src="' + esc(d.foto_url) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%">' : esc(D.inisial(d.nama))) + '</div><div><strong>' + esc((d.gelar || '') + ' ' + d.nama) + '</strong><div class="caption">' + esc(d.spesialisasi) + '</div></div></div>' +
+              return '<div class="card stack-sm" style="background:var(--surface-2)"><div class="row-between"><div class="row-gap"><div class="avatar-sm" style="background:' + esc(d.warna || '#C9A7F2') + '">' + (d.foto_url ? '<img src="' + esc(d.foto_url) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%">' : esc(D.inisial(d.nama))) + '</div><div><strong>' + esc((d.gelar || '') + ' ' + d.nama) + '</strong><div class="caption">' + esc(d.spesialisasi) + '</div></div></div>' +
+                '<button class="btn btn-danger btn-sm" data-del-dok="' + esc(d.id) + '">Hapus</button></div>' +
                 '<div class="caption">SIP: ' + esc(d.no_sip || '-') + '<br>Jadwal: ' + esc(d.jadwal_praktik || '-') + '</div></div>';
             }).join('') + '</div></div>';
         } else if (tab === 'user') {
+          var myId = D.Sesi.boot && D.Sesi.boot.me ? D.Sesi.boot.me.id : '';
           html = '<div class="card"><div class="card-head"><h3>Manajemen Pengguna & RBAC</h3><button id="btnAddUser" class="btn btn-primary btn-sm">+ Tambah Staf</button></div>' +
-            '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th></tr></thead><tbody>' +
+            '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
             users.map(function (u) {
-              return '<tr><td><strong>' + esc(u.nama) + '</strong></td><td><code>' + esc(u.username) + '</code></td><td><span class="badge b-lav">' + esc(u.peran) + '</span></td><td><span class="badge ' + (u.aktif ? 'b-ok' : 'b-bad') + '">' + (u.aktif ? 'Aktif' : 'Nonaktif') + '</span></td></tr>';
+              return '<tr><td><strong>' + esc(u.nama) + '</strong></td><td><code>' + esc(u.username) + '</code></td><td><span class="badge b-lav">' + esc(u.peran) + '</span></td><td><span class="badge ' + (u.aktif ? 'b-ok' : 'b-bad') + '">' + (u.aktif ? 'Aktif' : 'Nonaktif') + '</span></td>' +
+                '<td>' + (u.id !== myId ? '<button class="btn btn-danger btn-sm" data-del-user="' + esc(u.id) + '" data-un="' + esc(u.nama) + '">Hapus</button>' : '<span class="caption">Akun Anda</span>') + '</td></tr>';
             }).join('') + '</tbody></table></div></div>';
         } else if (tab === 'keamanan') {
           html = '<div class="card stack-md"><div class="card-head"><h3>Keamanan & Script Properties (Zero Literal Secrets)</h3></div>' +
@@ -224,18 +227,44 @@
               }).catch(function (err) { D.toast(err.message, 'err'); });
             };
           }
+          document.querySelectorAll('[data-del-dok]').forEach(function (b) {
+            b.onclick = function () {
+              if (!confirm('Hapus dokter ini? (Jika sudah punya riwayat klinis, dokter akan dinonaktifkan agar riwayat tetap aman.)')) return;
+              T('dokter.delete', { id: b.getAttribute('data-del-dok') }, { sesudah: [['dokter.list', {}], ['auth.boot', {}]] }).then(function (r) {
+                D.toast(r.message || 'Dokter berhasil dihapus.', 'ok'); D.Router.muatUlang();
+              }).catch(function (err) { D.toast(err.message, 'err'); });
+            };
+          });
+          document.querySelectorAll('[data-del-user]').forEach(function (b) {
+            b.onclick = function () {
+              if (!confirm('Hapus akun pengguna "' + b.getAttribute('data-un') + '"?')) return;
+              T('user.delete', { id: b.getAttribute('data-del-user') }, { sesudah: [['user.list', {}]] }).then(function () {
+                D.toast('Pengguna berhasil dihapus.', 'ok'); D.Router.muatUlang();
+              }).catch(function (err) { D.toast(err.message, 'err'); });
+            };
+          });
           var btnDok = document.getElementById('btnAddDok');
           if (btnDok) btnDok.onclick = function () {
             var fotoB64 = '';
+            var hariList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
             D.Modal.open('Tambah Dokter Gigi',
-              '<form id="frmDok" class="stack-md"><div class="grid-2"><div class="field"><label>Nama Lengkap</label><input name="nama" required></div><div class="field"><label>Gelar</label><input name="gelar" value="drg."></div></div><div class="grid-2"><div class="field"><label>Spesialisasi</label><input name="spesialisasi" value="Dokter Gigi Umum"></div><div class="field"><label>No. SIP</label><input name="no_sip"></div></div><div class="field"><label>Jadwal Praktik</label><input name="jadwal_praktik" placeholder="Senin, Rabu 09:00-17:00"></div><div class="field"><label>Foto Dokter (opsional)</label><input type="file" id="inFotoDok" accept="image/*"></div><button type="submit" class="btn btn-primary btn-full">Simpan Dokter</button></form>',
+              '<form id="frmDok" class="stack-md"><div class="grid-2"><div class="field"><label>Nama Lengkap</label><input name="nama" required></div><div class="field"><label>Gelar</label><input name="gelar" value="drg."></div></div><div class="grid-2"><div class="field"><label>Spesialisasi</label><input name="spesialisasi" value="Dokter Gigi Umum"></div><div class="field"><label>No. SIP</label><input name="no_sip"></div></div>' +
+              '<div class="field"><label>Hari Praktik</label><div class="row-wrap">' + hariList.map(function (h) { return '<label class="chip-btn"><input type="checkbox" class="dok-hari" value="' + h + '" style="width:auto;margin-right:5px">' + h + '</label>'; }).join('') + '</div></div>' +
+              '<div class="grid-2"><div class="field"><label>Jam Mulai</label><input type="time" id="dokJamMulai" value="09:00" required></div><div class="field"><label>Jam Selesai</label><input type="time" id="dokJamSelesai" value="17:00" required></div></div>' +
+              '<div class="field"><label>Foto Dokter (opsional)</label><input type="file" id="inFotoDok" accept="image/*"></div><button type="submit" class="btn btn-primary btn-full">Simpan Dokter</button></form>',
               function (b) {
                 b.querySelector('#inFotoDok').onchange = function (ev) { if (ev.target.files[0]) D.bacaGambarKompres(ev.target.files[0], 400).then(function (x) { fotoB64 = x; }); };
                 b.querySelector('#frmDok').onsubmit = function (e) {
                   e.preventDefault();
                   var fd = Object.fromEntries(new FormData(e.target).entries());
+                  var hariDipilih = [];
+                  b.querySelectorAll('.dok-hari:checked').forEach(function (c) { hariDipilih.push(c.value); });
+                  if (!hariDipilih.length) { D.toast('Pilih minimal satu hari praktik.', 'err'); return; }
+                  var jm = b.querySelector('#dokJamMulai').value || '09:00';
+                  var js = b.querySelector('#dokJamSelesai').value || '17:00';
+                  fd.jadwal_praktik = hariDipilih.join(', ') + ' (' + jm + '-' + js + ')';
                   if (fotoB64) fd.foto_base64 = fotoB64;
-                  T('dokter.save', fd, { sesudah: [['dokter.list', {}]] }).then(function () {
+                  T('dokter.save', fd, { sesudah: [['dokter.list', {}], ['auth.boot', {}]] }).then(function () {
                     D.Modal.close(); D.toast('Dokter berhasil ditambahkan!', 'ok'); D.Router.muatUlang();
                   }).catch(function (err) { D.toast(err.message, 'err'); });
                 };
