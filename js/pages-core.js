@@ -293,18 +293,49 @@
 
       return Promise.all([Q('rm.list', {}).catch(function () { return []; }), Q('pasien.list', {}), Q('master.all', {})]).then(function (res) {
         if (ctx.basi()) return;
-        var list = res[0] || [], pasien = res[1] || [], master = res[2] || {};
+        var listAll = res[0] || [], pasien = res[1] || [], master = res[2] || {};
         var tindakans = (master.tindakan || []).filter(function (t) { return String(t.aktif) !== 'FALSE'; });
+        var filterPas = ctx.state.pasien_id || '';
+        var list = filterPas ? listAll.filter(function (r) { return r.pasien_id === filterPas; }) : listAll;
 
-        ctx.el.innerHTML = '<div class="card"><div class="card-head"><h3>Riwayat Kunjungan Klinis</h3><span class="caption">' + list.length + ' catatan</span></div>' +
-          (list.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Pasien</th><th>Dokter</th><th>Diagnosa & Keluhan</th><th>Tindakan</th></tr></thead><tbody>' +
+        var renderPrevCards = function (pasId) {
+          var prev = listAll.filter(function (r) { return r.pasien_id === pasId; });
+          if (!prev.length) return '<div class="caption">Belum ada riwayat perawatan sebelumnya untuk pasien ini.</div>';
+          return '<div class="stack-sm" style="max-height:170px;overflow-y:auto">' + prev.map(function (r) {
+            var tnd = []; try { tnd = JSON.parse(r.tindakan_json || '[]'); } catch (e) {}
+            return '<div style="padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-size:12.5px">' +
+              '<div class="row-between"><strong class="num">' + esc(r.tanggal) + '</strong><span class="caption">' + esc(r.dokter_nama) + '</span></div>' +
+              '<div><strong>Keluhan:</strong> ' + esc(r.keluhan || '-') + '</div>' +
+              (r.objektif ? '<div><strong>Objektif:</strong> ' + esc(r.objektif) + '</div>' : '') +
+              '<div><strong>Diagnosa:</strong> ' + esc(r.diagnosa || '-') + '</div>' +
+              (tnd.length ? '<div style="margin-top:4px">' + tnd.map(function (t) { return '<span class="badge b-lav">' + esc(t.nama) + '</span> '; }).join('') + '</div>' : '') +
+              (r.catatan ? '<div class="caption" style="margin-top:3px">Catatan: ' + esc(r.catatan) + '</div>' : '') +
+            '</div>';
+          }).join('') + '</div>';
+        };
+
+        ctx.el.innerHTML = '<div class="card"><div class="card-head"><h3>Riwayat Kunjungan Klinis</h3>' +
+          '<div class="row-gap"><select id="rmFilterPas" style="width:auto;padding:6px 10px"><option value="">Semua Pasien (' + listAll.length + ')</option>' +
+            pasien.map(function (p) { return '<option value="' + esc(p.id) + '"' + (filterPas === p.id ? ' selected' : '') + '>' + esc(p.nama) + ' (' + esc(p.no_rm) + ')</option>'; }).join('') +
+          '</select></div></div>' +
+          (list.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Pasien</th><th>Dokter</th><th>Keluhan, Objektif & Diagnosa</th><th>Tindakan</th><th>Aksi</th></tr></thead><tbody>' +
             list.map(function (r) {
               var tnd = []; try { tnd = JSON.parse(r.tindakan_json || '[]'); } catch (e) {}
-              return '<tr><td class="num">' + esc(r.tanggal) + '</td><td><strong>' + esc(r.pasien_nama) + '</strong><div class="caption">' + esc(r.pasien_rm) + '</div></td><td>' + esc(r.dokter_nama) + '</td><td><strong>' + esc(r.diagnosa) + '</strong><div class="caption">' + esc(r.keluhan) + '</div></td><td>' +
-                tnd.map(function (t) { return '<span class="badge b-lav">' + esc(t.nama) + '</span> '; }).join('') + '</td></tr>';
+              return '<tr><td class="num">' + esc(r.tanggal) + '</td><td><strong>' + esc(r.pasien_nama) + '</strong><div class="caption">' + esc(r.pasien_rm) + '</div></td><td>' + esc(r.dokter_nama) + '</td>' +
+                '<td><strong>' + esc(r.diagnosa) + '</strong><div class="caption">Keluhan: ' + esc(r.keluhan || '-') + '</div>' + (r.objektif ? '<div class="caption">Objektif: ' + esc(r.objektif) + '</div>' : '') + '</td>' +
+                '<td>' + tnd.map(function (t) { return '<span class="badge b-lav">' + esc(t.nama) + '</span> '; }).join('') + '</td>' +
+                '<td><button class="btn btn-soft btn-sm" data-rm-hist="' + esc(r.pasien_id) + '" data-rm-nama="' + esc(r.pasien_nama) + '">Riwayat</button></td></tr>';
             }).join('') + '</tbody></table></div>' : '<p class="muted">Belum ada catatan rekam medis.</p>') + '</div>';
 
         ctx.nanti(function () {
+          var selFilter = document.getElementById('rmFilterPas');
+          if (selFilter) selFilter.onchange = function (e) { ctx.state.pasien_id = e.target.value; D.Router.tampilkan({ diam: true }); };
+          document.querySelectorAll('[data-rm-hist]').forEach(function (b) {
+            b.onclick = function () {
+              var pid = b.getAttribute('data-rm-hist'), pnm = b.getAttribute('data-rm-nama');
+              D.Modal.open('Riwayat Perawatan — ' + pnm, '<div class="stack-sm">' + renderPrevCards(pid) + '</div>');
+            };
+          });
           var btn = document.getElementById('btnAddRM');
           if (!btn) return;
           btn.onclick = function () {
@@ -314,9 +345,11 @@
                 return '<button type="button" class="tooth" data-tooth="' + n + '">' + n + '</button>';
               }).join('') + '</div>';
             };
+            var firstPas = pasien[0] ? pasien[0].id : '';
             D.Modal.open('Input Rekam Medis & Odontogram',
               '<form id="frmRM" class="stack-md">' +
-                '<div class="field"><label>Pasien</label><select name="pasien_id" required>' + pasien.map(function (p) { return '<option value="' + p.id + '">' + esc(p.nama) + (p.alergi ? ' [⚠ ' + esc(p.alergi) + ']' : '') + '</option>'; }).join('') + '</select></div>' +
+                '<div class="field"><label>Pasien</label><select name="pasien_id" id="rmSelPas" required>' + pasien.map(function (p) { return '<option value="' + p.id + '"' + (filterPas === p.id ? ' selected' : '') + '>' + esc(p.nama) + (p.alergi ? ' [⚠ ' + esc(p.alergi) + ']' : '') + '</option>'; }).join('') + '</select></div>' +
+                '<div class="card" style="padding:12px;background:var(--surface-2)"><div class="caption" style="font-weight:700;margin-bottom:6px">RIWAYAT PERAWATAN SEBELUMNYA</div><div id="rmPrevHist">' + renderPrevCards(filterPas || firstPas) + '</div></div>' +
                 '<div class="odonto-wrap">' +
                   '<div class="row-between"><strong class="caption">ODONTOGRAM INTERAKTIF (Pilih status lalu klik gigi)</strong>' +
                     '<select id="odontoStatusOpt" style="width:auto;padding:5px 10px;font-size:12.5px">' +
@@ -329,7 +362,9 @@
                   '</div>' +
                   renderRow(GIGI_ATAS) + renderRow(GIGI_BAWAH) +
                 '</div>' +
-                '<div class="grid-2"><div class="field"><label>Keluhan</label><input name="keluhan" required></div><div class="field"><label>Diagnosa</label><input name="diagnosa" required></div></div>' +
+                '<div class="field"><label>Keluhan</label><input name="keluhan" required></div>' +
+                '<div class="field"><label>Objektif</label><textarea name="objektif" rows="2" placeholder="Hasil pemeriksaan fisik / klinis intraoral & ekstraoral"></textarea></div>' +
+                '<div class="field"><label>Diagnosa</label><input name="diagnosa" required></div>' +
                 '<div class="field"><label>Pilih Tindakan (Otomatis potong stok bahan standar)</label><div class="row-wrap">' +
                   tindakans.map(function (t) { return '<label class="chip-btn"><input type="checkbox" class="rm-tnd" value="' + esc(t.id) + '" data-nama="' + esc(t.nama) + '" data-tarif="' + t.tarif + '" style="width:auto;margin-right:5px">' + esc(t.nama) + ' (' + rp(t.tarif) + ')</label>'; }).join('') +
                 '</div></div>' +
@@ -338,6 +373,8 @@
                 '<button type="submit" class="btn btn-primary btn-full">Simpan Rekam Medis</button>' +
               '</form>',
               function (body) {
+                var selPas = body.querySelector('#rmSelPas'), prevBox = body.querySelector('#rmPrevHist');
+                if (selPas && prevBox) selPas.onchange = function () { prevBox.innerHTML = renderPrevCards(selPas.value); };
                 var selStatus = body.querySelector('#odontoStatusOpt');
                 body.querySelectorAll('.tooth').forEach(function (tBtn) {
                   tBtn.onclick = function () {

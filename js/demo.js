@@ -261,7 +261,7 @@
       }
       case 'rm.save': {
         var idR = uid('RMD');
-        db.rm.push({ id: idR, pasien_id: p.pasien_id, tanggal: p.tanggal || today(), dokter_id: p.dokter_id || 'DOK-001', keluhan: p.keluhan, diagnosa: p.diagnosa, tindakan_json: JSON.stringify(p.tindakan || []), odontogram_json: JSON.stringify(p.odontogram || {}), catatan: p.catatan || '', foto_urls: '[]', dibuat_oleh: me.nama });
+        db.rm.push({ id: idR, pasien_id: p.pasien_id, tanggal: p.tanggal || today(), dokter_id: p.dokter_id || 'DOK-001', keluhan: p.keluhan, objektif: p.objektif || '', diagnosa: p.diagnosa, tindakan_json: JSON.stringify(p.tindakan || []), odontogram_json: JSON.stringify(p.odontogram || {}), catatan: p.catatan || '', foto_urls: '[]', dibuat_oleh: me.nama });
         if (p.buat_tagihan && p.tindakan && p.tindakan.length) {
           var tot = p.tindakan.reduce(function (s, x) { return s + Number(x.tarif || 0); }, 0);
           db.tagihan.push({ id: uid('TGH'), pasien_id: p.pasien_id, ref_id: idR, jenis: 'Kunjungan', periode: today().slice(0, 7), nama_tagihan: 'Perawatan ' + today(), jumlah_asal: tot, potongan: 0, jumlah: tot, status: 'Belum Bayar', tgl_terbit: today(), jatuh_tempo: today() });

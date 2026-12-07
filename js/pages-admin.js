@@ -136,9 +136,9 @@
         var html = '';
         if (tab === 'master') {
           html = '<div class="card"><div class="card-head"><h3>Master Jenis Perawatan & Tarif (F11)</h3><button id="btnAddTnd" class="btn btn-primary btn-sm">+ Tambah Tindakan</button></div>' +
-            '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kode</th><th>Nama Tindakan</th><th>Kategori</th><th>Tarif</th><th>Durasi</th><th>Aksi</th></tr></thead><tbody>' +
+            '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kode</th><th>Nama Tindakan</th><th>Kategori</th><th>Tarif</th><th>Aksi</th></tr></thead><tbody>' +
             (master.tindakan || []).map(function (t) {
-              return '<tr><td><code>' + esc(t.kode) + '</code></td><td><strong>' + esc(t.nama) + '</strong></td><td><span class="badge b-lav">' + esc(t.kategori) + '</span></td><td class="num"><strong>' + rp(t.tarif) + '</strong></td><td class="num">' + t.durasi + ' mnt</td>' +
+              return '<tr><td><code>' + esc(t.kode) + '</code></td><td><strong>' + esc(t.nama) + '</strong></td><td><span class="badge b-lav">' + esc(t.kategori) + '</span></td><td class="num"><strong>' + rp(t.tarif) + '</strong></td>' +
                 '<td><button class="btn btn-danger btn-sm" data-del-tnd="' + esc(t.id) + '">Hapus/Nonaktif</button></td></tr>';
             }).join('') + '</tbody></table></div></div>';
         } else if (tab === 'branding') {
@@ -201,7 +201,7 @@
           var btnTnd = document.getElementById('btnAddTnd');
           if (btnTnd) btnTnd.onclick = function () {
             D.Modal.open('Tambah Tindakan & Tarif',
-              '<form id="frmTnd" class="stack-md"><div class="grid-2"><div class="field"><label>Kode</label><input name="kode" required></div><div class="field"><label>Kategori</label><select name="kategori"><option>Umum</option><option>Ortho</option><option>Bedah</option><option>Estetik</option></select></div></div><div class="field"><label>Nama Tindakan</label><input name="nama" required></div><div class="grid-2"><div class="field"><label>Tarif (Rp)</label><input type="number" name="tarif" required></div><div class="field"><label>Durasi (menit)</label><input type="number" name="durasi" value="30"></div></div><button type="submit" class="btn btn-primary btn-full">Simpan</button></form>',
+              '<form id="frmTnd" class="stack-md"><div class="grid-2"><div class="field"><label>Kode</label><input name="kode" required></div><div class="field"><label>Kategori</label><select name="kategori"><option>Umum</option><option>Ortho</option><option>Bedah</option><option>Estetik</option></select></div></div><div class="field"><label>Nama Tindakan</label><input name="nama" required></div><div class="field"><label>Tarif (Rp)</label><input type="number" name="tarif" required></div><button type="submit" class="btn btn-primary btn-full">Simpan</button></form>',
               function (b) {
                 b.querySelector('#frmTnd').onsubmit = function (e) {
                   e.preventDefault();
