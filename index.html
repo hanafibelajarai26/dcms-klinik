@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Klinik Gigi Sehat — Dental Care Management System</title>
+  <meta name="theme-color" content="#111111">
+  <meta name="description" content="Sistem Informasi Manajemen Klinik Gigi — Rekam Medis, Jadwal & Antrean, Kasir, Cicilan Ortho, WA CRM & Inventaris">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="./css/style.css?v=1.0.0">
+</head>
+<body>
+  <!-- Bilah progres tipis di atas layar -->
+  <div id="topProgress" class="top-progress" aria-hidden="true"></div>
+
+  <!-- Halaman Publik Verifikasi Kwitansi (#kwitansi=...) -->
+  <div id="verifyScreen" class="auth-screen hidden"></div>
+
+  <!-- Halaman Login -->
+  <div id="loginScreen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div id="loginLogo" class="brand-mark">KG</div>
+        <div>
+          <h1 id="loginClinicName">Klinik Gigi Sehat</h1>
+          <p id="loginTagline" class="muted">Perawatan Gigi Nyaman & Modern</p>
+        </div>
+      </div>
+      <div id="demoBanner" class="demo-banner hidden">
+        <strong>Mode Demo Aktif</strong> — Data tersimpan lokal di browser. Isi <code>GAS_API_URL</code> di <code>js/config.js</code> untuk terhubung ke Google Sheets.
+      </div>
+      <form id="loginForm" class="stack-md">
+        <div class="field">
+          <label for="loginUser">Username</label>
+          <input id="loginUser" type="text" placeholder="owner / drg.rina / admin" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="loginPass">Kata Sandi</label>
+          <input id="loginPass" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required>
+        </div>
+        <div id="loginErr" class="alert-err hidden"></div>
+        <button id="btnLogin" type="submit" class="btn btn-primary btn-full">Masuk ke Sistem</button>
+      </form>
+      <div id="demoQuickLogin" class="demo-quick hidden">
+        <span class="caption">Coba cepat sesuai peran (Mode Demo):</span>
+        <div class="row-wrap">
+          <button type="button" class="chip-btn" data-demo-login="owner">Owner</button>
+          <button type="button" class="chip-btn" data-demo-login="dokter">Dokter Gigi</button>
+          <button type="button" class="chip-btn" data-demo-login="perawat">Perawat</button>
+          <button type="button" class="chip-btn" data-demo-login="admin">Admin/Kasir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kerangka Utama Aplikasi (Shell) -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Tombol mengambang saat sidebar tersembunyi total (F14) -->
+    <button id="btnFloatMenu" class="float-menu-btn hidden" title="Tampilkan Menu (Ctrl+B)" aria-label="Tampilkan Menu"></button>
+
+    <!-- Sidebar Kiri (3 kondisi: full / icon / hidden) -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi Utama">
+      <div class="sidebar-head">
+        <a href="#/overview" class="brand-link">
+          <div id="sideLogo" class="brand-mark">KG</div>
+          <div class="brand-text">
+            <strong id="sideClinicName">Klinik Gigi Sehat</strong>
+            <small id="sideClinicSub">DCMS v1.0</small>
+          </div>
+        </a>
+        <button id="btnCycleSidebar" class="icon-btn" title="Ubah tampilan menu (Ctrl+B)" aria-label="Ubah tampilan menu"></button>
+      </div>
+
+      <nav id="sideNav" class="side-nav"></nav>
+
+      <!-- Bagian dapat dilipat: Poli / Ruang -->
+      <div class="side-group" data-group="poli">
+        <button type="button" class="side-group-btn" data-toggle-group="poli">
+          <span>Poli & Layanan</span><span class="chev">▾</span>
+        </button>
+        <div id="sidePoliList" class="side-group-body"></div>
+      </div>
+
+      <!-- Bagian dapat dilipat: Tim Bertugas -->
+      <div class="side-group" data-group="tim">
+        <button type="button" class="side-group-btn" data-toggle-group="tim">
+          <span>Tim Bertugas</span><span class="chev">▾</span>
+        </button>
+        <div id="sideTimList" class="side-group-body"></div>
+      </div>
+
+      <div class="sidebar-foot">
+        <button id="btnInstallPWA" class="btn btn-soft btn-sm btn-full hidden">Pasang di HP</button>
+        <div class="user-card">
+          <div id="userAvatar" class="avatar-sm">OW</div>
+          <div class="user-meta">
+            <strong id="userName">Owner</strong>
+            <small id="userRole">Owner</small>
+          </div>
+          <button id="btnTheme" class="icon-btn" title="Mode Gelap/Terang" aria-label="Ubah Tema"></button>
+          <button id="btnLogout" class="icon-btn" title="Keluar" aria-label="Keluar"></button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <main class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btnMobileMenu" class="icon-btn mobile-only" aria-label="Buka Menu"></button>
+          <div>
+            <h1 id="pageTitle" class="page-title">Ringkasan</h1>
+            <p id="pageSub" class="page-sub"></p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="perfPill" class="perf-pill hidden" title="Latensi respons server terakhir"></span>
+          <button id="btnRefresh" class="btn btn-soft btn-sm" title="Segarkan data terbaru">Segarkan</button>
+          <div id="pageActions" class="row-gap"></div>
+        </div>
+      </header>
+
+      <div id="isi" class="page-content"></div>
+    </main>
+
+    <!-- Bottom Navigation (Mobile-First, F14) -->
+    <nav id="bottomNav" class="bottom-nav" aria-label="Navigasi HP"></nav>
+  </div>
+
+  <!-- Drawer / Backdrop Mobile -->
+  <div id="sideBackdrop" class="backdrop hidden"></div>
+
+  <!-- Modal Global -->
+  <div id="modalRoot" class="modal-root hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle">Judul</h3>
+        <button id="modalClose" class="icon-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Popup Pratinjau Bukti Transfer Terpisah di Body (Prinsip #12 gas-tagihan-pembayaran) -->
+  <div id="buktiOverlay" class="bukti-overlay hidden">
+    <div class="bukti-box">
+      <button id="buktiClose" class="btn btn-primary btn-sm bukti-close">Tutup ✕</button>
+      <img id="buktiImg" alt="Bukti Transfer">
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+
+  <!-- Skrip Modular Tanpa CDN Framework -->
+  <script defer src="./js/config.js?v=1.0.0"></script>
+  <script defer src="./js/icons.js?v=1.0.0"></script>
+  <script defer src="./js/demo.js?v=1.0.0"></script>
+  <script defer src="./js/core.js?v=1.0.0"></script>
+  <script defer src="./js/pages-core.js?v=1.0.0"></script>
+  <script defer src="./js/pages-finance.js?v=1.0.0"></script>
+  <script defer src="./js/pages-admin.js?v=1.0.0"></script>
+</body>
+</html>
